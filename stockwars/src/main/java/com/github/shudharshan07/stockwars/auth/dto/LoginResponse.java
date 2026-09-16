@@ -1,6 +1,5 @@
 package com.github.shudharshan07.stockwars.auth.dto;
 
-import com.github.shudharshan07.stockwars.auth.Users;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

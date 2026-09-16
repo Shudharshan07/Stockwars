@@ -1,6 +1,6 @@
 package com.github.shudharshan07.stockwars.wars;
 
-import com.github.shudharshan07.stockwars.auth.Users;
+import com.github.shudharshan07.stockwars.user.Users;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;

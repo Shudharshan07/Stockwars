@@ -1,4 +1,4 @@
-package com.github.shudharshan07.stockwars.auth;
+package com.github.shudharshan07.stockwars.user;
 
 import jakarta.transaction.Transactional;
 import org.springframework.data.jpa.repository.JpaRepository;

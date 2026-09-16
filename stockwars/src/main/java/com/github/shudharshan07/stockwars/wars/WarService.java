@@ -1,6 +1,6 @@
 package com.github.shudharshan07.stockwars.wars;
 
-import com.github.shudharshan07.stockwars.auth.Users;
+import com.github.shudharshan07.stockwars.user.Users;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;

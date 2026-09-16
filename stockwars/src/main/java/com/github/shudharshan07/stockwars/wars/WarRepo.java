@@ -1,6 +1,6 @@
 package com.github.shudharshan07.stockwars.wars;
 
-import com.github.shudharshan07.stockwars.auth.Users;
+import com.github.shudharshan07.stockwars.user.Users;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

@@ -1,4 +1,4 @@
-package com.github.shudharshan07.stockwars.auth;
+package com.github.shudharshan07.stockwars.user;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -9,6 +9,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.UuidGenerator;
 import org.hibernate.type.SqlTypes;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -19,12 +20,20 @@ import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
 
-@Setter
 @Getter
-@Entity
+@Setter
 @NoArgsConstructor
+@Entity
 @Table(name = "users")
 public class Users implements UserDetails {
+
+    public Users(String username, String password) {
+        this.id = UUID.randomUUID();
+        this.username = username;
+        this.password = password;
+        this.created_at = LocalDateTime.now();
+        this.enabled = true;
+    }
 
     @Id
     @Column(name = "id", columnDefinition = "BINARY(16)")
@@ -45,23 +54,12 @@ public class Users implements UserDetails {
     private LocalDateTime created_at;
 
     @Override
-    public boolean isAccountNonExpired() {
-        return true;
-    }
-
-    @Override
-    public boolean isAccountNonLocked() {
-        return true;
-    }
-
-    @Override
-    public boolean isCredentialsNonExpired() {
-        return true;
-    }
-
-    @Override
     public Collection<? extends GrantedAuthority> getAuthorities() {
         return List.of(new SimpleGrantedAuthority("USER"));
     }
 
+    @Override public boolean isAccountNonExpired() { return true; }
+    @Override public boolean isAccountNonLocked() { return true; }
+    @Override public boolean isCredentialsNonExpired() { return true; }
+    @Override public boolean isEnabled() { return true; }
 }
