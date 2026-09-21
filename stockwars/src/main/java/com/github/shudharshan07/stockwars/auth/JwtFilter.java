@@ -1,6 +1,7 @@
 package com.github.shudharshan07.stockwars.auth;
 
 import com.github.shudharshan07.stockwars.user.UserService;
+import com.github.shudharshan07.stockwars.user.Users;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -8,7 +9,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -41,13 +41,13 @@ public class JwtFilter extends OncePerRequestFilter {
             String username = claims.getSubject();
 
             if(username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                UserDetails userDetails = this.service.loadUserByUsername(username);
+                Users users = this.service.loadUserByUsername(username);
 
-                if(validateToken(claims, userDetails)) {
+                if(validateToken(claims, users)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            userDetails,
+                            users,
                             null,
-                            userDetails.getAuthorities()
+                            users.getAuthorities()
                     );
 
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -64,10 +64,10 @@ public class JwtFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private boolean validateToken(Claims claims, UserDetails userDetails) {
+    private boolean validateToken(Claims claims, Users users) {
         String username = claims.getSubject();
 
-        return userDetails.getUsername().equals(username) && !isTokenExpired(claims);
+        return users.getUsername().equals(username) && !isTokenExpired(claims);
     }
 
     private boolean isTokenExpired(Claims claims) {

@@ -11,6 +11,8 @@ import java.util.UUID;
 public interface UserRepo extends JpaRepository<Users, UUID> {
     Optional<Users> findByUsername(String username);
 
+    boolean existsByUsername(String username);
+
     @Transactional
     void deleteByUsername(String username);
 }

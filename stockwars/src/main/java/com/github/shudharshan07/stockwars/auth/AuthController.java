@@ -8,6 +8,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/api/v1/auth")
 public class AuthController {
@@ -35,6 +37,28 @@ public class AuthController {
 
 
         return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/refresh_token")
+    public ResponseEntity<LoginResponse> RefreshToken(@RequestBody Map<String, String> request) {
+        String refreshToken = request.get("refreshToken");
+
+        LoginResponse response = service.refreshToken(refreshToken);
+
+        if(response == null) return ResponseEntity.status(401).build();
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> Logout(@RequestBody Map<String, String> request) {
+        String refreshToken = request.get("refreshToken");
+
+        boolean res = service.logout(refreshToken);
+
+        if(!res) return ResponseEntity.status(401).build();
+
+        return ResponseEntity.status(204).build();
     }
 
 }

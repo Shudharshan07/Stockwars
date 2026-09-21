@@ -4,10 +4,13 @@ import com.github.shudharshan07.stockwars.auth.dto.LoginRequest;
 import com.github.shudharshan07.stockwars.auth.dto.LoginResponse;
 import com.github.shudharshan07.stockwars.auth.dto.RegisterRequest;
 import com.github.shudharshan07.stockwars.auth.dto.RegisterResponse;
+import com.github.shudharshan07.stockwars.refresh.RefreshService;
+import com.github.shudharshan07.stockwars.refresh.RefreshToken;
 import com.github.shudharshan07.stockwars.user.UserService;
 import com.github.shudharshan07.stockwars.user.Users;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -26,6 +29,9 @@ public class AuthService {
     @Autowired
     private UserService userService;
 
+    @Autowired
+    private RefreshService refreshService;
+
     private final PasswordEncoder passwordEncoder = new BCryptPasswordEncoder(10);
 
     public String encodePassword(String password) {
@@ -35,15 +41,14 @@ public class AuthService {
 
     public RegisterResponse register(RegisterRequest request) {
 
-        if(userService.loadUserByUsername(request.getUsername()) != null) {
-            throw new RuntimeException("Username already exists");
-        }
+        if(userService.existsUser(request.getUsername())) throw new IllegalArgumentException("Username already exists");
 
         Users user = userService.AddUser(request.getUsername(), encodePassword(request.getPassword()));
 
         String jwtToken = utils.generateToken(request.getUsername());
+        String refreshToken = refreshService.NewToken(user).getToken();
 
-        return new RegisterResponse(request.getUsername(), jwtToken, "not now");
+        return new RegisterResponse(request.getUsername(), jwtToken, refreshToken);
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -52,20 +57,29 @@ public class AuthService {
                 new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword())
         );
 
-        if(authentication == null || !authentication.isAuthenticated()) return null;
+        if(authentication == null || !authentication.isAuthenticated()) {
+            throw new BadCredentialsException("Invalid username or password");
+        };
 
+        Users users = (Users) authentication.getPrincipal();
 
         String jwtToken = utils.generateToken(request.getUsername());
-//        Users users = (Users) authentication.getPrincipal();
+        String refreshToken = refreshService.NewToken(users).getToken();
 
-        // need to add refresh token
+        return new LoginResponse(request.getUsername(), jwtToken, refreshToken);
+    }
 
-//            return ResponseEntity.ok()
-//                    .header(HttpHeaders.SET_COOKIE, cookie.toString())
-//                    .body(new LoginResponse(request.getUsername(), jwtToken));
+    public LoginResponse refreshToken(String token) {
+        RefreshToken refreshToken = refreshService.NewToken(token);
+        String username = refreshToken.getUser().getUsername();
 
+        String jwtToken = utils.generateToken(username);
 
-        return new LoginResponse(request.getUsername(), jwtToken);
+        return new LoginResponse(username, jwtToken, refreshToken.getToken());
+    }
+
+    public boolean logout(String refreshToken) {
+        return refreshService.RemoveToken(refreshToken);
     }
 
 }

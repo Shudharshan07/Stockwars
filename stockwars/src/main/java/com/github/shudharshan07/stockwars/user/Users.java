@@ -1,9 +1,6 @@
 package com.github.shudharshan07.stockwars.user;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Id;
-import jakarta.persistence.Table;
+import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -28,14 +25,13 @@ import java.util.UUID;
 public class Users implements UserDetails {
 
     public Users(String username, String password) {
-        this.id = UUID.randomUUID();
         this.username = username;
         this.password = password;
-        this.created_at = LocalDateTime.now();
         this.enabled = true;
     }
 
     @Id
+    @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", columnDefinition = "BINARY(16)")
     @JdbcTypeCode(SqlTypes.BINARY)
     private UUID id;
@@ -61,5 +57,5 @@ public class Users implements UserDetails {
     @Override public boolean isAccountNonExpired() { return true; }
     @Override public boolean isAccountNonLocked() { return true; }
     @Override public boolean isCredentialsNonExpired() { return true; }
-    @Override public boolean isEnabled() { return true; }
+    @Override public boolean isEnabled() { return this.enabled; }
 }
