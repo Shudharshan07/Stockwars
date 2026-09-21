@@ -7,7 +7,7 @@ import com.github.shudharshan07.stockwars.auth.dto.RegisterResponse;
 import com.github.shudharshan07.stockwars.refresh.RefreshService;
 import com.github.shudharshan07.stockwars.refresh.RefreshToken;
 import com.github.shudharshan07.stockwars.user.UserService;
-import com.github.shudharshan07.stockwars.user.Users;
+import com.github.shudharshan07.stockwars.user.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -43,7 +43,7 @@ public class AuthService {
 
         if(userService.existsUser(request.getUsername())) throw new IllegalArgumentException("Username already exists");
 
-        Users user = userService.AddUser(request.getUsername(), encodePassword(request.getPassword()));
+        User user = userService.AddUser(request.getUsername(), encodePassword(request.getPassword()));
 
         String jwtToken = utils.generateToken(request.getUsername());
         String refreshToken = refreshService.NewToken(user).getToken();
@@ -61,10 +61,10 @@ public class AuthService {
             throw new BadCredentialsException("Invalid username or password");
         };
 
-        Users users = (Users) authentication.getPrincipal();
+        User user = (User) authentication.getPrincipal();
 
         String jwtToken = utils.generateToken(request.getUsername());
-        String refreshToken = refreshService.NewToken(users).getToken();
+        String refreshToken = refreshService.NewToken(user).getToken();
 
         return new LoginResponse(request.getUsername(), jwtToken, refreshToken);
     }

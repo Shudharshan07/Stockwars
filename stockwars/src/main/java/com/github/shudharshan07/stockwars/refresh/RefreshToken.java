@@ -1,8 +1,7 @@
 package com.github.shudharshan07.stockwars.refresh;
 
-import com.github.shudharshan07.stockwars.user.Users;
+import com.github.shudharshan07.stockwars.user.User;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -26,7 +25,7 @@ public class RefreshToken {
 
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "id", nullable = false)
-    private Users user;
+    private User user;
 
     @Column(name = "refresh_token", nullable = false, unique = true)
     private String token;

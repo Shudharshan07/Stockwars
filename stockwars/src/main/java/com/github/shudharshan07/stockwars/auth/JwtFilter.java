@@ -1,7 +1,7 @@
 package com.github.shudharshan07.stockwars.auth;
 
 import com.github.shudharshan07.stockwars.user.UserService;
-import com.github.shudharshan07.stockwars.user.Users;
+import com.github.shudharshan07.stockwars.user.User;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -41,13 +41,13 @@ public class JwtFilter extends OncePerRequestFilter {
             String username = claims.getSubject();
 
             if(username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                Users users = this.service.loadUserByUsername(username);
+                User user = this.service.loadUserByUsername(username);
 
-                if(validateToken(claims, users)) {
+                if(validateToken(claims, user)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                            users,
+                            user,
                             null,
-                            users.getAuthorities()
+                            user.getAuthorities()
                     );
 
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
@@ -64,10 +64,10 @@ public class JwtFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private boolean validateToken(Claims claims, Users users) {
+    private boolean validateToken(Claims claims, User user) {
         String username = claims.getSubject();
 
-        return users.getUsername().equals(username) && !isTokenExpired(claims);
+        return user.getUsername().equals(username) && !isTokenExpired(claims);
     }
 
     private boolean isTokenExpired(Claims claims) {

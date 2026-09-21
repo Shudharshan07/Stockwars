@@ -8,8 +8,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 @Repository
-public interface UserRepo extends JpaRepository<Users, UUID> {
-    Optional<Users> findByUsername(String username);
+public interface UserRepo extends JpaRepository<User, UUID> {
+    Optional<User> findByUsername(String username);
 
     boolean existsByUsername(String username);
 
