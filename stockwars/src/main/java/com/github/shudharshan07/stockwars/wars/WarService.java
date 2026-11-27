@@ -1,6 +1,6 @@
 package com.github.shudharshan07.stockwars.wars;
 
-import com.github.shudharshan07.stockwars.user.Users;
+import com.github.shudharshan07.stockwars.user.User;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -25,9 +25,9 @@ public class WarService {
     private static final SecureRandom random = new SecureRandom();
 
     @Transactional
-    public Wars createWar(WarConfig config, Users users)
+    public Wars createWar(WarConfig config, User user)
     {
-        if (repo.existsByCreatedBy(users)) {
+        if (repo.existsByCreatedBy(user)) {
             throw new IllegalStateException("User already has an active war");
         }
 
@@ -36,34 +36,10 @@ public class WarService {
         {
             try {
                 Wars war = new Wars(config);
-                war.setCreatedBy(users);
+                war.setCreatedBy(user);
                 war.setWarCode(createWarCode());
                 Wars savedWar = repo.save(war);
 
-                String warCode = savedWar.getWarCode();
-                String metaKey = "war:" + warCode + ":meta";
-                String orderStream = "war:" + warCode + ":orders";
-                String tradeStream = "war:" + warCode + ":trades";
-
-
-                Map<String, String> meta = new HashMap<>();
-                meta.put("initial_balance", String.valueOf(config.getInitialBalance()));
-                meta.put("created_by", users.getUsername());
-                meta.put("status", "OPEN");
-                redisTemplate.opsForHash().putAll(metaKey, meta);
-                // after 24 hours it will be removed from he DB
-                redisTemplate.expire(metaKey, Duration.ofHours(24));
-
-                Map<String, String> startEvent = new HashMap<>();
-                startEvent.put("event", "WAR_START");
-                startEvent.put("time", String.valueOf(System.currentTimeMillis()));
-                startEvent.put("warCode", warCode);
-
-                redisTemplate.opsForStream().add("global:war_events", startEvent);
-                redisTemplate.opsForStream().add(orderStream, startEvent);
-                redisTemplate.opsForStream().add(tradeStream, startEvent);
-
-                joinWar(war.getWarCode(), users);
                 return savedWar;
             } catch (DataIntegrityViolationException e) {
                 if (i == maxRetries - 1) throw new RuntimeException("Failed to generate unique war code");
@@ -72,36 +48,24 @@ public class WarService {
         throw new RuntimeException("Unexpected error during war creation");
     }
 
-    public Wars joinWar(String war_code, Users users)
+    public Wars joinWar(String war_code, User user)
     {
         try {
             Wars wars = repo.findByWarCode(war_code).orElse(null);
             if(wars == null) throw new RuntimeException("War not found");
 
-            // we are putting the username not the user details
-            // username is the primary key
-            String usersKey = "war:" + wars.getWarCode() + ":users";
-            String leaderboardKey = "war:" + wars.getWarCode() + ":leaderboard";
-            redisTemplate.opsForSet().add(usersKey, users.getUsername());
-            
-            // Add to leaderboard with initial balance if not already there
-            double initialBalance = wars.getConfig().getInitialBalance();
-            redisTemplate.opsForZSet().addIfAbsent(leaderboardKey, users.getUsername(), initialBalance);
-            
-            redisTemplate.expire(usersKey, Duration.ofHours(24));
-            redisTemplate.expire(leaderboardKey, Duration.ofHours(24));
             return wars;
         } catch (Exception e) {
             throw new RuntimeException("Failed to Join the war");
         }
     }
 
-    public String deleteWar(UUID war_id, Users users)
+    public String deleteWar(UUID war_id, User user)
     {
         Wars war = repo.findById(war_id)
                 .orElseThrow(() -> new RuntimeException("War not found"));
 
-        if (!war.getCreatedBy().getId().equals(users.getId())) {
+        if (!war.getCreatedBy().getId().equals(user.getId())) {
             throw new AccessDeniedException("You are not allowed to delete this war");
         }
         repo.delete(war);

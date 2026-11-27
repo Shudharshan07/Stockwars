@@ -1,6 +1,6 @@
 package com.github.shudharshan07.stockwars.wars;
 
-import com.github.shudharshan07.stockwars.user.Users;
+import com.github.shudharshan07.stockwars.user.User;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -38,7 +38,7 @@ public class Wars {
             nullable = false,
             unique = true                     // one refresh token per user
     )
-    private Users createdBy;
+    private User createdBy;
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "config", nullable = false)

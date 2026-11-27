@@ -1,6 +1,6 @@
 package com.github.shudharshan07.stockwars.wars;
 
-import com.github.shudharshan07.stockwars.user.Users;
+import com.github.shudharshan07.stockwars.user.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -16,23 +16,23 @@ public class WarsController {
     private WarService service;
 
     @PostMapping("/create_war")
-    public ResponseEntity<Wars> createWar(@RequestBody WarConfig config, @AuthenticationPrincipal Users users)
+    public ResponseEntity<Wars> createWar(@RequestBody WarConfig config, @AuthenticationPrincipal User user)
     {
-        Wars wars = service.createWar(config, users);
-        Wars join_wars = service.joinWar(wars.getWarCode(), users);
+        Wars wars = service.createWar(config, user);
+        Wars join_wars = service.joinWar(wars.getWarCode(), user);
         return ResponseEntity.ok(join_wars);
     }
 
     @DeleteMapping("/delete_war/{war_id}")
-    public ResponseEntity<String> deleteWar(@PathVariable UUID war_id, @AuthenticationPrincipal Users users)
+    public ResponseEntity<String> deleteWar(@PathVariable UUID war_id, @AuthenticationPrincipal User user)
     {
-        return ResponseEntity.ok(service.deleteWar(war_id, users));
+        return ResponseEntity.ok(service.deleteWar(war_id, user));
     }
 
     @PostMapping("/join_war/{war_code}")
-    public ResponseEntity<Wars> joinWar(@PathVariable String war_code, @AuthenticationPrincipal Users users)
+    public ResponseEntity<Wars> joinWar(@PathVariable String war_code, @AuthenticationPrincipal User user)
     {
-        return ResponseEntity.ok(service.joinWar(war_code, users));
+        return ResponseEntity.ok(service.joinWar(war_code, user));
     }
 }
 
