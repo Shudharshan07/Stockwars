@@ -8,6 +8,7 @@ import com.github.shudharshan07.stockwars.refresh.RefreshService;
 import com.github.shudharshan07.stockwars.refresh.RefreshToken;
 import com.github.shudharshan07.stockwars.user.UserService;
 import com.github.shudharshan07.stockwars.user.User;
+import com.github.shudharshan07.stockwars.user.security.UserPrincipal;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -61,7 +62,16 @@ public class AuthService {
             throw new BadCredentialsException("Invalid username or password");
         };
 
-        User user = (User) authentication.getPrincipal();
+        UserPrincipal userPrincipal = (UserPrincipal) authentication.getPrincipal();
+        if(userPrincipal == null) {
+            throw new BadCredentialsException("Cant Get User");
+        }
+
+        User user = userPrincipal.getUser();
+
+        if(user == null) {
+            throw new BadCredentialsException("Cant Get User");
+        }
 
         String jwtToken = utils.generateToken(request.getUsername());
         String refreshToken = refreshService.NewToken(user).getToken();

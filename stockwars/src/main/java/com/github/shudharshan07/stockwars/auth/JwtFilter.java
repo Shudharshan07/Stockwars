@@ -2,6 +2,7 @@ package com.github.shudharshan07.stockwars.auth;
 
 import com.github.shudharshan07.stockwars.user.UserService;
 import com.github.shudharshan07.stockwars.user.User;
+import com.github.shudharshan07.stockwars.user.security.UserPrincipal;
 import io.jsonwebtoken.Claims;
 import jakarta.servlet.*;
 import jakarta.servlet.http.HttpServletRequest;
@@ -9,6 +10,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -41,7 +43,7 @@ public class JwtFilter extends OncePerRequestFilter {
             String username = claims.getSubject();
 
             if(username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
-                User user = this.service.loadUserByUsername(username);
+                UserDetails user = this.service.loadUserByUsername(username);
 
                 if(validateToken(claims, user)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
@@ -64,7 +66,7 @@ public class JwtFilter extends OncePerRequestFilter {
         filterChain.doFilter(request, response);
     }
 
-    private boolean validateToken(Claims claims, User user) {
+    private boolean validateToken(Claims claims, UserDetails user) {
         String username = claims.getSubject();
 
         return user.getUsername().equals(username) && !isTokenExpired(claims);

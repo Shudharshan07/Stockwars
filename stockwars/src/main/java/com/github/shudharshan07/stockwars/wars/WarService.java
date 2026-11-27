@@ -1,15 +1,14 @@
 package com.github.shudharshan07.stockwars.wars;
 
+import com.github.shudharshan07.stockwars.redis.RedisService;
 import com.github.shudharshan07.stockwars.user.User;
 import jakarta.transaction.Transactional;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.util.*;
 
 @Service
@@ -19,7 +18,7 @@ public class WarService {
     private WarRepo repo;
 
     @Autowired
-    private StringRedisTemplate redisTemplate;
+    private RedisService redisService;
 
     private static final String ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static final SecureRandom random = new SecureRandom();
@@ -38,9 +37,12 @@ public class WarService {
                 Wars war = new Wars(config);
                 war.setCreatedBy(user);
                 war.setWarCode(createWarCode());
-                Wars savedWar = repo.save(war);
 
-                return savedWar;
+                Wars res = repo.save(war);
+
+                redisService.putWar(war);
+
+                return res;
             } catch (DataIntegrityViolationException e) {
                 if (i == maxRetries - 1) throw new RuntimeException("Failed to generate unique war code");
             }
@@ -48,10 +50,12 @@ public class WarService {
         throw new RuntimeException("Unexpected error during war creation");
     }
 
-    public Wars joinWar(String war_code, User user)
+    public Wars joinWar(String warCode, User user)
     {
         try {
-            Wars wars = repo.findByWarCode(war_code).orElse(null);
+            Wars wars = redisService.getWarByCode(warCode);
+            if(wars == null) wars = repo.findByWarCode(warCode).orElse(null);
+
             if(wars == null) throw new RuntimeException("War not found");
 
             return wars;
@@ -69,12 +73,9 @@ public class WarService {
             throw new AccessDeniedException("You are not allowed to delete this war");
         }
         repo.delete(war);
-        String warCode = war.getWarCode();
-        String metaKey = "war:" + warCode + ":meta";
-        String usersKey = "war:" + warCode + ":users";
+        redisService.deleteWarByCode(war.getWarCode());
 
-        redisTemplate.delete(List.of(metaKey, usersKey));
-        return warCode;
+        return war.getWarCode();
     }
 
     private String createWarCode() {

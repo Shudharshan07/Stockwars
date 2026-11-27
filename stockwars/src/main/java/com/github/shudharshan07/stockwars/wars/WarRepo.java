@@ -7,7 +7,6 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface WarRepo extends JpaRepository<Wars, UUID> {
-//    boolean existsByWarCode(String code);
     Optional<Wars> findByWarCode(String code);
     boolean existsByCreatedBy(User user);
 }
