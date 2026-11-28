@@ -1,11 +1,12 @@
-package main
+package gameManager
 
 import (
 	"context"
 	"fmt"
 	"log"
 	"os"
-	"stockwars/engine"
+	"stockwars/internal/game"
+	"stockwars/internal/order"
 	"strings"
 	"sync"
 	"time"
@@ -14,17 +15,17 @@ import (
 )
 
 type GameManager struct {
-	games map[string]*engine.Game
+	games map[string]*game.Game
 	mu    sync.RWMutex
 }
 
 func NewGameManager() *GameManager {
 	return &GameManager{
-		games: make(map[string]*engine.Game),
+		games: make(map[string]*game.Game),
 	}
 }
 
-func (gm *GameManager) StartGame(id string) (*engine.Game, bool) {
+func (gm *GameManager) StartGame(id string) (*game.Game, bool) {
 	gm.mu.Lock()
 	defer gm.mu.Unlock()
 
@@ -32,14 +33,14 @@ func (gm *GameManager) StartGame(id string) (*engine.Game, bool) {
 		return game, false
 	}
 
-	game := engine.NewGame()
+	game := game.NewGame()
 	gm.games[id] = game
 
 	go game.Start()
 	return game, true
 }
 
-func (gm *GameManager) GetGame(id string) (*engine.Game, bool) {
+func (gm *GameManager) GetGame(id string) (*game.Game, bool) {
 	gm.mu.RLock()
 	defer gm.mu.RUnlock()
 
@@ -54,7 +55,7 @@ func (gm *GameManager) RemoveGame(id string) {
 	delete(gm.games, id)
 }
 
-func (gm *GameManager) ConsumeWarStream(ctx context.Context, rdb *redis.Client, warCode string, game *engine.Game) {
+func (gm *GameManager) ConsumeWarStream(ctx context.Context, rdb *redis.Client, warCode string, game *game.Game) {
 	streamKey := fmt.Sprintf("war:%s:orders", warCode)
 	groupName := "matching-engine-group"
 
@@ -85,7 +86,7 @@ func (gm *GameManager) ConsumeWarStream(ctx context.Context, rdb *redis.Client, 
 
 		for _, stream := range entries {
 			for _, msg := range stream.Messages {
-				order := engine.ParseOrderFromMap(msg.Values)
+				order := order.ParseOrderFromMap(msg.Values)
 				if order != nil {
 					game.Input <- order
 				}
@@ -95,9 +96,9 @@ func (gm *GameManager) ConsumeWarStream(ctx context.Context, rdb *redis.Client, 
 	}
 }
 
-func (gm *GameManager) ProcessIncomingOrder(ctx context.Context, rdb *redis.Client, warCode string, userId string, req engine.Order) {
+func (gm *GameManager) ProcessIncomingOrder(ctx context.Context, rdb *redis.Client, warCode string, userId string, req order.Order) {
 	if game, ok := gm.GetGame(warCode); ok {
-		game.Input <- &engine.Order{
+		game.Input <- &order.Order{
 			PlayerID:  userId,
 			Type:      req.Type,
 			Quantity:  req.Quantity,

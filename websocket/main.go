@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
-	"stockwars/engine"
+	"stockwars/internal/gameManager"
+	"stockwars/internal/order"
+	"stockwars/pkg/utils"
 	"strings"
 	"syscall"
 	"time"
@@ -16,7 +18,7 @@ import (
 	"github.com/redis/go-redis/v9"
 )
 
-var manager *GameManager = NewGameManager()
+var manager *gameManager.GameManager = gameManager.NewGameManager()
 
 const MaxUserPendingTrades = 100
 
@@ -101,7 +103,7 @@ func handler(rdb *redis.Client) http.HandlerFunc {
 		}
 		defer conn.Close()
 
-		messageChan := make(chan engine.Trade, MaxUserPendingTrades)
+		messageChan := make(chan order.Trade, MaxUserPendingTrades)
 		game.AddSubscriber(userId, messageChan)
 		// conn.WriteJSON(engine.WSMessage{
 		// 	Type: "LEADERBOARD_UPDATE",
@@ -114,14 +116,14 @@ func handler(rdb *redis.Client) http.HandlerFunc {
 
 		go func() {
 			for {
-				var req engine.Order
+				var req order.Order
 				if err := conn.ReadJSON(&req); err != nil {
 					game.RemoveSubscriber(userId)
 					log.Printf("User %s disconnected", userId)
 					return
 				}
 
-				go func(o engine.Order) {
+				go func(o order.Order) {
 					streamKey := fmt.Sprintf("war:%s:orders", warCode)
 					rdb.XAdd(r.Context(), &redis.XAddArgs{
 						Stream: streamKey,
@@ -134,12 +136,12 @@ func handler(rdb *redis.Client) http.HandlerFunc {
 					})
 				}(req)
 
-				orderType := engine.Buy
+				orderType := order.Buy
 				if req.Type == 1 {
-					orderType = engine.Sell
+					orderType = order.Sell
 				}
 
-				game.Input <- &engine.Order{
+				game.Input <- &order.Order{
 					PlayerID:  userId,
 					Type:      orderType,
 					Quantity:  req.Quantity,
@@ -208,9 +210,11 @@ func SyncExistingWars(ctx context.Context, rdb *redis.Client) {
 }
 
 func main() {
-	n := LoadEnv()
-
-	log.Printf("Loaded %d ENVs", n)
+	if err := utils.LoadEnv(); err != nil {
+		log.Println("Failed to Load ENVs")
+	} else {
+		log.Printf("Loaded ENVs")
+	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()

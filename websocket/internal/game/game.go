@@ -1,26 +1,27 @@
-package engine
+package game
 
 import (
+	"stockwars/internal/order"
 	"sync"
 )
 
 type Game struct {
-	Orderbook   *OrderBook
-	Input       chan *Order
-	Output      chan Trade
+	Orderbook   *order.OrderBook
+	Input       chan *order.Order
+	Output      chan order.Trade
 	StopSignal  chan struct{}
 	mu          sync.RWMutex
-	Subscribers map[string]chan Trade
+	Subscribers map[string]chan order.Trade
 	subMu       sync.RWMutex
 }
 
 func NewGame() *Game {
 	return &Game{
-		Orderbook:   NewOrderBook(),
-		Input:       make(chan *Order, 10000),
-		Output:      make(chan Trade, 1000),
+		Orderbook:   order.NewOrderBook(),
+		Input:       make(chan *order.Order, 10000),
+		Output:      make(chan order.Trade, 1000),
 		StopSignal:  make(chan struct{}),
-		Subscribers: make(map[string]chan Trade),
+		Subscribers: make(map[string]chan order.Trade),
 	}
 }
 
@@ -52,7 +53,7 @@ func (g *Game) Start() {
 	}
 }
 
-func (g *Game) AddSubscriber(userId string, tradeChannel chan Trade) {
+func (g *Game) AddSubscriber(userId string, tradeChannel chan order.Trade) {
 	g.subMu.Lock()
 	defer g.subMu.Unlock()
 

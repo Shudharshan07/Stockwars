@@ -1,20 +1,22 @@
-package main
+package utils
 
 import (
 	"bufio"
 	"os"
+	"stockwars/pkg/config"
 	"strings"
 )
 
-func LoadEnv() int {
+func LoadEnv() error {
+	config := config.GetInstance()
+
 	file, err := os.Open(".env")
 	if err != nil {
-		return 0
+		return err
 	}
 	defer file.Close()
 
 	s := bufio.NewScanner(file)
-	c := 0
 
 	for s.Scan() {
 		line := s.Text()
@@ -25,13 +27,14 @@ func LoadEnv() int {
 		vals := strings.SplitN(line, "=", 2)
 
 		if len(vals) == 2 {
+
 			err := os.Setenv(vals[0], vals[1])
 
 			if err == nil {
-				c++
+				config.Set(vals[0], vals[1])
 			}
 		}
 	}
 
-	return c
+	return nil
 }

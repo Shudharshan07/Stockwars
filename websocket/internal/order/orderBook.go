@@ -1,40 +1,6 @@
-package engine
+package order
 
-import (
-	"time"
-
-	"github.com/google/btree"
-)
-
-type OrderType int
-
-const Buy OrderType = 0
-const Sell OrderType = 1
-
-type Order struct {
-	PlayerID  string    `json:"player_id"`
-	Type      OrderType `json:"type"`
-	Quantity  int       `json:"quantity"`
-	Price     float64   `json:"price"`
-	Timestamp time.Time `json:"timestamp"`
-}
-
-type Trade struct {
-	BuyerId  string  `json:"buyer_id"`
-	SellerId string  `json:"seller_id"`
-	Quantity int     `json:"quantity"`
-	Price    float64 `json:"price"`
-}
-
-type LeaderboardEntry struct {
-	Username string  `json:"username"`
-	Wealth   float64 `json:"wealth"`
-}
-
-type WSMessage struct {
-	Type string      `json:"type"`
-	Data interface{} `json:"data"`
-}
+import "github.com/google/btree"
 
 type OrderBook struct {
 	BuyOrders  *btree.BTree
@@ -56,6 +22,7 @@ func (o *OrderBook) AddOrder(order *Order) {
 	}
 }
 
+// Simplyfy this
 func (o *OrderBook) Process(order *Order) []Trade {
 	if order.Quantity <= 0 {
 		return nil
