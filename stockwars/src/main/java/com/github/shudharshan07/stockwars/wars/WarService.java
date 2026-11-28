@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
 import java.util.*;
+import java.util.NoSuchElementException;
 
 @Service
 public class WarService {
@@ -52,22 +53,18 @@ public class WarService {
 
     public Wars joinWar(String warCode, User user)
     {
-        try {
-            Wars wars = redisService.getWarByCode(warCode);
-            if(wars == null) wars = repo.findByWarCode(warCode).orElse(null);
+        Wars wars = redisService.getWarByCode(warCode);
+        if (wars == null) wars = repo.findByWarCode(warCode).orElse(null);
 
-            if(wars == null) throw new RuntimeException("War not found");
+        if (wars == null) throw new NoSuchElementException("War not found");
 
-            return wars;
-        } catch (Exception e) {
-            throw new RuntimeException("Failed to Join the war");
-        }
+        return wars;
     }
 
     public String deleteWar(UUID war_id, User user)
     {
         Wars war = repo.findById(war_id)
-                .orElseThrow(() -> new RuntimeException("War not found"));
+                .orElseThrow(() -> new NoSuchElementException("War not found"));
 
         if (!war.getCreatedBy().getId().equals(user.getId())) {
             throw new AccessDeniedException("You are not allowed to delete this war");
